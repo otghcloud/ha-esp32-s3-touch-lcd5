@@ -137,7 +137,7 @@ touchscreen:
               id(dashboard).end_touch();
 
 display:
-  - platform: mipi_rgb
+  - platform: wallpanel_rgb
     model: RPI
     id: lcd
     update_interval: never

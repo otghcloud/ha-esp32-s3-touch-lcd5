@@ -85,6 +85,7 @@ esphome:
           gesture.update(2, 450, 150);
           require(gesture.finish() == TouchAction::NONE, "multi-touch cannot activate controls");
           require(!hidden(id(dashboard_waiting)), "waiting on reboot");
+          wallpanel::RedrawDiagnostics::instance().attach(id(dashboard_lvgl));
           auto sample_pixel = [&](int x, int y) {
             id(test_lcd).sample_x = x;
             id(test_lcd).sample_y = y;
@@ -1773,6 +1774,42 @@ esphome:
           auto portrait_snapshot = [&](const std::string &body) {
             return transform(body, [](JsonObject root) { root["orientation"] = "portrait"; });
           };
+          require(id(test_lcd).portrait_blit_matches_reference(),
+                  "tiled portrait blit preserves full and partial regions, padding, colours and buffer guards");
+          auto *pointer = lv_indev_create();
+          lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
+          lv_indev_set_display(pointer, id(dashboard_lvgl).get_disp());
+          lv_indev_data_t pointer_data{};
+          lv_indev_set_user_data(pointer, &pointer_data);
+          lv_indev_set_read_cb(pointer, [](lv_indev_t *input, lv_indev_data_t *data) {
+            const auto *sample = static_cast<const lv_indev_data_t *>(lv_indev_get_user_data(input));
+            data->state = sample->state;
+            if (data->state == LV_INDEV_STATE_PRESSED) data->point = sample->point;
+          });
+          wallpanel::ReleasedTouchInput::attach(id(dashboard_lvgl).get_disp());
+          pointer_data.state = LV_INDEV_STATE_PRESSED;
+          pointer_data.point = {603, 200};
+          lv_indev_read(pointer);
+          pointer_data.state = LV_INDEV_STATE_RELEASED;
+          receive(portrait_snapshot(modern("4x2")));
+          lv_indev_read(pointer);
+          lv_point_t corrected{};
+          lv_indev_get_point(pointer, &corrected);
+          require(corrected.x == 479 && corrected.y == 200,
+                  "portrait transition corrects a stale released landscape pointer");
+          pointer_data.state = LV_INDEV_STATE_PRESSED;
+          pointer_data.point = {200, 603};
+          lv_indev_read(pointer);
+          lv_indev_get_point(pointer, &corrected);
+          require(corrected.x == 200 && corrected.y == 603, "pressed portrait coordinates remain unchanged");
+          pointer_data.state = LV_INDEV_STATE_RELEASED;
+          receive(modern("4x2"));
+          lv_indev_read(pointer);
+          lv_indev_read(pointer);
+          lv_indev_get_point(pointer, &corrected);
+          require(corrected.x == 200 && corrected.y == 479,
+                  "landscape transition corrects and retains a valid released portrait pointer while idle");
+          lv_indev_delete(pointer);
           auto portrait_hold = [&](lv_obj_t *widget) {
             lv_obj_update_layout(lv_screen_active());
             lv_area_t area;

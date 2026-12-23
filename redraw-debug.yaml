@@ -1,0 +1,10 @@
+esphome:
+  on_boot:
+    - priority: -90
+      then:
+        - lambda: wallpanel::RedrawDiagnostics::instance().attach(id(dashboard_lvgl));
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: wallpanel::RedrawDiagnostics::instance().report_memory();

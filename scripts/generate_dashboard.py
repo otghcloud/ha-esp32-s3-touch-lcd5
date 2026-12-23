@@ -137,6 +137,7 @@ def make_dashboard():
         "id(detail_slider), id(detail_value), id(detail_wheel), id(detail_marker)});",
         orientation_binding(),
         "id(dashboard).initialize(id(dashboard_waiting), id(dashboard_connection));",
+        "wallpanel::ReleasedTouchInput::attach(id(dashboard_lvgl).get_disp());",
     ]
     return {
         "esphome": {"on_boot": [{"priority": -100, "then": [{"lambda": "\n".join(bindings)}]}]},
