@@ -23,12 +23,13 @@ inline void detail_tile(const ButtonWidgets &tile, int x, int y, int width, int 
   lv_obj_set_style_pad_all(tile.button, 0, 0);
   lv_obj_set_style_border_width(tile.button, 1, 0);
   lv_obj_set_style_radius(tile.button, 18, 0);
-  lv_obj_set_style_bg_color(tile.button, lv_color_hex(0x171F2C), 0);
+  lv_obj_set_style_bg_color(tile.button, lv_color_hex(theme_color(0x171F2C, fonts.light)), 0);
+  lv_obj_set_style_border_color(tile.button, lv_color_hex(theme_color(0x344154, fonts.light)), 0);
   lv_obj_set_style_bg_opa(tile.button, LV_OPA_90, 0);
   lv_obj_set_style_opa(tile.button, LV_OPA_COVER, 0);
   lv_obj_remove_state(tile.button, LV_STATE_DISABLED);
-  lv_obj_set_style_text_color(tile.name, lv_color_hex(0xF2F4F8), 0);
-  lv_obj_set_style_text_color(tile.icon, lv_color_hex(0xF2F4F8), 0);
+  lv_obj_set_style_text_color(tile.name, lv_color_hex(theme_color(0xF2F4F8, fonts.light)), 0);
+  lv_obj_set_style_text_color(tile.icon, lv_color_hex(theme_color(0xF2F4F8, fonts.light)), 0);
   place_label(tile.icon, (width - 36) / 2, 6, 36, 36, fonts.dense, LV_TEXT_ALIGN_CENTER);
   place_label(tile.name, 5, height > 80 ? 60 : 42, width - 10, 22, fonts.small, LV_TEXT_ALIGN_CENTER);
   lv_label_set_text(tile.name, name.c_str());
@@ -40,7 +41,7 @@ inline void render_detail_back(const ButtonWidgets &tile, const Fonts &fonts, bo
   lv_obj_set_style_border_width(tile.button, 0, 0);
   lv_obj_set_style_radius(tile.button, 0, 0);
   place_label(tile.icon, 8, 6, 32, 32, fonts.ui, LV_TEXT_ALIGN_CENTER);
-  lv_obj_set_style_text_color(tile.icon, lv_color_hex(0x111111), 0);
+  lv_obj_set_style_text_color(tile.icon, lv_color_hex(theme_color(0x111111, fonts.light)), 0);
 }
 inline void render_detail_related(const std::array<ButtonWidgets, MAX_BUTTONS> &tiles, const Fonts &fonts,
                                   const DetailBinding *binding, const DetailData &details,
@@ -54,7 +55,7 @@ inline void render_detail_related(const std::array<ButtonWidgets, MAX_BUTTONS> &
                 portrait ? 210 : width, 150,
                 binding->related_titles[i].empty() ? related->name : binding->related_titles[i],
                 related->icon.empty() ? default_icon(*related) : related->icon.c_str(), fonts);
-    style_entity_tile(tile, *related, online);
+    style_entity_tile(tile, *related, online, true, fonts.light);
     visible(tile.state, true);
     const int tile_width = portrait ? 210 : width;
     place_label(tile.state, 6, 108, tile_width - 12, 28, fonts.small, LV_TEXT_ALIGN_CENTER);
@@ -69,7 +70,7 @@ inline void render_light_detail(const DetailWidgets &widgets, const std::array<B
   lv_label_set_text(widgets.title, title.c_str());
   lv_obj_set_y(widgets.status, portrait ? 500 : 64);
   detail_tile(tiles[0], 24, 64, 90, 86, "State", default_icon(primary), fonts);
-  style_entity_tile(tiles[0], primary, online, false);
+  style_entity_tile(tiles[0], primary, online, false, fonts.light);
   render_detail_back(tiles[1], fonts, portrait);
   for (size_t i = 0; i < 3; i++) {
     const auto candidate = static_cast<DetailMode>(i);
@@ -80,7 +81,7 @@ inline void render_light_detail(const DetailWidgets &widgets, const std::array<B
                 i == 0 ? "Brightness" : i == 1 ? "Temperature" : "Colour",
                 i == 0 ? "mdi:brightness-6" : i == 1 ? "mdi:thermometer" : "mdi:palette", fonts);
     lv_obj_set_style_border_color(tiles[2 + i].button,
-                                  lv_color_hex(mode == candidate ? 0xFFD166 : 0x344154), 0);
+                                  lv_color_hex(mode == candidate ? 0xFFD166 : theme_color(0x344154, fonts.light)), 0);
   }
   render_detail_related(tiles, fonts, light, details, online, 610, 170, portrait, 550);
   const bool enabled = supports_mode(light, mode) && online && known_state(primary);
@@ -103,7 +104,7 @@ inline void render_lock_detail(const DetailWidgets &widgets, const std::array<Bu
   for (size_t i = 2; i < 5; i++) visible(tiles[i].button, false);
   const char *action = primary.state == "locked" ? "Unlock" : primary.state == "unlocked" ? "Lock" : "Unavailable";
   detail_tile(tiles[0], 24, 94, portrait ? 432 : 352, 320, action, default_icon(primary), fonts);
-  style_entity_tile(tiles[0], primary, online, false);
+  style_entity_tile(tiles[0], primary, online, false, fonts.light);
   place_label(tiles[0].icon, portrait ? 180 : 140, 44, 72, 72, fonts.icons, LV_TEXT_ALIGN_CENTER);
   place_label(tiles[0].name, 10, 155, portrait ? 412 : 332, 40, fonts.medium, LV_TEXT_ALIGN_CENTER);
   place_label(tiles[0].state, 10, 215, portrait ? 412 : 332, 34, fonts.medium, LV_TEXT_ALIGN_CENTER);

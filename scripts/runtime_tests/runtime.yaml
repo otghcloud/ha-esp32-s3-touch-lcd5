@@ -1964,6 +1964,116 @@ esphome:
           require(id(dashboard_lvgl).get_width() == 800 && id(dashboard_lvgl).get_height() == 480,
                   "legacy snapshots switch back to landscape");
           check_chrome();
+          auto themed = [&](const std::string &body, const char *orientation, const char *theme) {
+            return transform(body, [&](JsonObject root) {
+              root["orientation"] = orientation;
+              root["theme"] = theme;
+            });
+          };
+          auto matches_pixel = [](esphome::Color actual, esphome::Color expected) {
+            return (actual.r >> 3) == (expected.r >> 3) &&
+                   (actual.g >> 2) == (expected.g >> 2) && (actual.b >> 3) == (expected.b >> 3);
+          };
+          for (const char *orientation : {"landscape", "portrait"}) {
+            receive(themed(modern("4x2"), orientation, "dark"));
+            id(dashboard).wake();
+            const auto entity_icon = lv_obj_get_style_text_color(id(button_0_0_icon), LV_PART_MAIN);
+            receive(themed(modern("4x2"), orientation, "light"));
+            require(lv_color_eq(lv_obj_get_style_text_color(id(title_0), LV_PART_MAIN), lv_color_hex(0)) &&
+                    lv_color_eq(lv_obj_get_style_bg_color(id(button_0_0), LV_PART_MAIN), lv_color_hex(0)),
+                    "light theme uses black header text and inverted active entity fill");
+            require(lv_color_eq(entity_icon, lv_obj_get_style_text_color(id(button_0_0_icon), LV_PART_MAIN)),
+                    "theme changes preserve active entity icon colours");
+            const bool portrait = std::string(orientation) == "portrait";
+            auto background = sample_pixel(portrait ? 399 : 5, portrait ? 5 : 400);
+            auto expected = portrait ? id(dashboard_background_light_portrait)->get_pixel(5, 400)
+                                     : id(dashboard_background_light)->get_pixel(5, 400);
+            require(matches_pixel(background, expected), "light theme renders the native orientation background");
+            receive(themed(transform(modern("4x2"), [](JsonObject root) {
+              root["pages"][0]["buttons"][0]["state"] = "off";
+            }), orientation, "light"));
+            require(lv_color_eq(lv_obj_get_style_text_color(id(button_0_0_name), LV_PART_MAIN), lv_color_hex(0)) &&
+                    lv_color_eq(lv_obj_get_style_bg_color(id(button_0_0), LV_PART_MAIN), lv_color_hex(0xE8E0D3)),
+                    "inactive light-theme tiles have a light surface and black name");
+            tap(id(dashboard_menu));
+            require(lv_color_eq(lv_obj_get_style_text_color(id(button_0_0_name), LV_PART_MAIN), lv_color_hex(0)),
+                    "navigation labels use the light theme");
+            tap(id(button_0_0));
+            receive(themed(detail_snapshot, orientation, "light"));
+            if (portrait) portrait_hold(id(button_0_0));
+            else {
+              lv_obj_update_layout(lv_screen_active());
+              lv_area_t area;
+              lv_obj_get_coords(id(button_0_0), &area);
+              id(dashboard).begin_touch(1, (area.x1 + area.x2) / 2, (area.y1 + area.y2) / 2, 1000);
+              id(dashboard).check_touch_hold(1600);
+              id(dashboard).end_touch();
+            }
+            require(!hidden(id(light_detail)) &&
+                    lv_color_eq(lv_obj_get_style_text_color(id(detail_title), LV_PART_MAIN), lv_color_hex(0)),
+                    "light details use black title text");
+            tap(id(button_0_1));
+            receive(themed(lock_snapshot, orientation, "dark"));
+            if (portrait) portrait_hold(id(button_0_0));
+            else {
+              lv_obj_update_layout(lv_screen_active());
+              lv_area_t area;
+              lv_obj_get_coords(id(button_0_0), &area);
+              id(dashboard).begin_touch(1, (area.x1 + area.x2) / 2, (area.y1 + area.y2) / 2, 1000);
+              id(dashboard).check_touch_hold(1600);
+              id(dashboard).end_touch();
+            }
+            const auto lock_icon = lv_obj_get_style_text_color(id(button_0_0_icon), LV_PART_MAIN);
+            receive(themed(lock_snapshot, orientation, "light"));
+            require(!hidden(id(light_detail)) &&
+                    lv_color_eq(lock_icon, lv_obj_get_style_text_color(id(button_0_0_icon), LV_PART_MAIN)) &&
+                    lv_color_eq(lv_obj_get_style_text_color(id(detail_title), LV_PART_MAIN), lv_color_hex(0)),
+                    "theme switching preserves lock details and entity icon colours");
+            tap(id(button_0_1));
+            tap(id(dashboard_settings));
+            require(!hidden(id(settings)) &&
+                    lv_color_eq(lv_obj_get_style_text_color(id(settings_title), LV_PART_MAIN), lv_color_hex(0)),
+                    "local settings uses light-theme labels");
+            receive(themed(transform(snapshot(0), [](JsonObject root) {
+              root["screensaver_enabled"] = true;
+            }), orientation, "light"));
+            wallpanel::DisplayIdle theme_idle;
+            id(dashboard).set_screensaver_time(2);
+            id(dashboard).check_screensaver(theme_idle, 2000);
+            require(!hidden(id(dashboard_screensaver)) &&
+                    lv_color_eq(lv_obj_get_style_text_color(id(screensaver_clock), LV_PART_MAIN), lv_color_hex(0)),
+                    "screensaver uses the light theme");
+            background = sample_pixel(portrait ? 699 : 5, portrait ? 5 : 100);
+            expected = portrait ? id(dashboard_background_light_portrait)->get_pixel(5, 100)
+                                : id(dashboard_background_light)->get_pixel(5, 100);
+            if (!matches_pixel(background, expected))
+              ESP_LOGE("runtime_test", "Light screensaver pixel actual=%u,%u,%u expected=%u,%u,%u",
+                       background.r, background.g, background.b, expected.r, expected.g, expected.b);
+            require(matches_pixel(background, expected), "screensaver uses the native light background");
+            receive(themed(transform(snapshot(0), [](JsonObject root) {
+              root["screensaver_enabled"] = true;
+            }), orientation, "dark"));
+            require(!hidden(id(dashboard_screensaver)) &&
+                    lv_color_eq(lv_obj_get_style_text_color(id(screensaver_clock), LV_PART_MAIN), lv_color_hex(0xF2F4F8)),
+                    "theme changes preserve the active screensaver and restore dark text colours");
+            id(dashboard).wake();
+          }
+          receive(themed(modern("4x2"), "portrait", "light"));
+          for (int invalid = 0; invalid < 3; invalid++) {
+            receive(transform(snapshot(0), [&](JsonObject root) {
+              if (invalid == 0) root["theme"] = "sepia";
+              else if (invalid == 1) root["theme"] = 42;
+              else root["theme"] = nullptr;
+              root["pages"][0]["title"] = "INVALID";
+            }));
+            require(id(dashboard_lvgl).get_width() == 480 &&
+                    lv_color_eq(lv_obj_get_style_text_color(id(title_0), LV_PART_MAIN), lv_color_hex(0)),
+                    "invalid theme input preserves the current orientation and theme");
+          }
+          receive(snapshot(0));
+          require(lv_color_eq(lv_obj_get_style_text_color(id(title_0), LV_PART_MAIN), lv_color_hex(0xF2F4F8)),
+                  "legacy snapshots default to dark");
+          check_chrome();
           id(dashboard).set_screensaver_time(60);
           id(dashboard).wake();
           ESP_LOGI("runtime_test", "All runtime dashboard assertions passed");
