@@ -25,6 +25,7 @@
 #include "detail_data.h"
 #include "light_actions.h"
 #include "releases.h"
+#include "redraw_debug.h"
 
 namespace wallpanel {
 
@@ -962,6 +963,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
 
   void render() {
     if (updating_) return;
+    const RedrawDiagnostics::RenderScope debug_scope(int(view_), current_);
     visible(screensaver_, screensaver_active_);
     if (screensaver_active_)
       return;

@@ -1,0 +1,3 @@
+packages:
+  firmware: !include firmware.yaml
+  diagnostics: !include ../redraw-debug.yaml

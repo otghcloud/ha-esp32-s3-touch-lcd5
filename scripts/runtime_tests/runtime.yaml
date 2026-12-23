@@ -85,6 +85,7 @@ esphome:
           gesture.update(2, 450, 150);
           require(gesture.finish() == TouchAction::NONE, "multi-touch cannot activate controls");
           require(!hidden(id(dashboard_waiting)), "waiting on reboot");
+          wallpanel::RedrawDiagnostics::instance().attach(id(dashboard_lvgl));
           auto sample_pixel = [&](int x, int y) {
             id(test_lcd).sample_x = x;
             id(test_lcd).sample_y = y;
