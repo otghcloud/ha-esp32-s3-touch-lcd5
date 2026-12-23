@@ -34,8 +34,8 @@ inline void detail_tile(const ButtonWidgets &tile, int x, int y, int width, int 
   lv_label_set_text(tile.name, name.c_str());
   lv_label_set_text(tile.icon, mdi_glyph(icon));
 }
-inline void render_detail_back(const ButtonWidgets &tile, const Fonts &fonts) {
-  detail_tile(tile, 640, 434, 48, 44, "", "mdi:arrow-left", fonts);
+inline void render_detail_back(const ButtonWidgets &tile, const Fonts &fonts, bool portrait) {
+  detail_tile(tile, portrait ? 320 : 640, portrait ? 754 : 434, 48, 44, "", "mdi:arrow-left", fonts);
   lv_obj_set_style_bg_opa(tile.button, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(tile.button, 0, 0);
   lv_obj_set_style_radius(tile.button, 0, 0);
@@ -44,41 +44,45 @@ inline void render_detail_back(const ButtonWidgets &tile, const Fonts &fonts) {
 }
 inline void render_detail_related(const std::array<ButtonWidgets, MAX_BUTTONS> &tiles, const Fonts &fonts,
                                   const DetailBinding *binding, const DetailData &details,
-                                  bool online, int x, int width) {
+                                  bool online, int x, int width, bool portrait, int portrait_y) {
   for (size_t i = 0; i < 2; i++) {
     const auto *related = binding ? find_related(details, binding->related[i]) : nullptr;
     const auto &tile = tiles[5 + i];
     visible(tile.button, related != nullptr);
     if (!related) continue;
-    detail_tile(tile, x, 94 + int(i) * 170, width, 150,
+    detail_tile(tile, portrait ? 20 + int(i) * 230 : x, portrait ? portrait_y : 94 + int(i) * 170,
+                portrait ? 210 : width, 150,
                 binding->related_titles[i].empty() ? related->name : binding->related_titles[i],
                 related->icon.empty() ? default_icon(*related) : related->icon.c_str(), fonts);
     style_entity_tile(tile, *related, online);
     visible(tile.state, true);
-    place_label(tile.state, 6, 108, width - 12, 28, fonts.small, LV_TEXT_ALIGN_CENTER);
+    const int tile_width = portrait ? 210 : width;
+    place_label(tile.state, 6, 108, tile_width - 12, 28, fonts.small, LV_TEXT_ALIGN_CENTER);
     lv_label_set_text(tile.state, state_text(*related));
     visible(tile.unavailable, !online || !known_state(*related));
-    place_label(tile.unavailable, 4, 128, width - 8, 20, fonts.small, LV_TEXT_ALIGN_CENTER);
+    place_label(tile.unavailable, 4, 128, tile_width - 8, 20, fonts.small, LV_TEXT_ALIGN_CENTER);
   }
 }
 inline void render_light_detail(const DetailWidgets &widgets, const std::array<ButtonWidgets, MAX_BUTTONS> &tiles,
                                 const Fonts &fonts, const std::string &title, const ButtonData &primary, const LightData *light,
-                                const DetailData &details, DetailMode mode, bool online) {
+                                const DetailData &details, DetailMode mode, bool online, bool portrait) {
   lv_label_set_text(widgets.title, title.c_str());
+  lv_obj_set_y(widgets.status, portrait ? 500 : 64);
   detail_tile(tiles[0], 24, 64, 90, 86, "State", default_icon(primary), fonts);
   style_entity_tile(tiles[0], primary, online, false);
-  render_detail_back(tiles[1], fonts);
+  render_detail_back(tiles[1], fonts, portrait);
   for (size_t i = 0; i < 3; i++) {
     const auto candidate = static_cast<DetailMode>(i);
     visible(tiles[2 + i].button, supports_mode(light, candidate));
     if (!supports_mode(light, candidate)) continue;
-    detail_tile(tiles[2 + i], 434, 110 + int(i) * 96, 142, 82,
+    detail_tile(tiles[2 + i], portrait ? 126 + int(i) * 114 : 434,
+                portrait ? 65 : 110 + int(i) * 96, portrait ? 106 : 142, 82,
                 i == 0 ? "Brightness" : i == 1 ? "Temperature" : "Colour",
                 i == 0 ? "mdi:brightness-6" : i == 1 ? "mdi:thermometer" : "mdi:palette", fonts);
     lv_obj_set_style_border_color(tiles[2 + i].button,
                                   lv_color_hex(mode == candidate ? 0xFFD166 : 0x344154), 0);
   }
-  render_detail_related(tiles, fonts, light, details, online, 610, 170);
+  render_detail_related(tiles, fonts, light, details, online, 610, 170, portrait, 550);
   const bool enabled = supports_mode(light, mode) && online && known_state(primary);
   visible(widgets.slider, supports_mode(light, mode) && mode != DetailMode::COLOUR);
   visible(widgets.wheel, supports_mode(light, mode) && mode == DetailMode::COLOUR);
@@ -90,22 +94,23 @@ inline void render_light_detail(const DetailWidgets &widgets, const std::array<B
 }
 inline void render_lock_detail(const DetailWidgets &widgets, const std::array<ButtonWidgets, MAX_BUTTONS> &tiles,
                                const Fonts &fonts, const std::string &title, const ButtonData &primary,
-                               const DetailData &details, bool online) {
+                               const DetailData &details, bool online, bool portrait) {
   lv_label_set_text(widgets.title, title.c_str());
+  lv_obj_set_y(widgets.status, 64);
   lv_label_set_text(widgets.status, online ? state_text(primary, false) : "Home Assistant disconnected");
   visible(widgets.status, true);
   for (auto *editor : {widgets.slider, widgets.value, widgets.wheel, widgets.marker}) visible(editor, false);
   for (size_t i = 2; i < 5; i++) visible(tiles[i].button, false);
   const char *action = primary.state == "locked" ? "Unlock" : primary.state == "unlocked" ? "Lock" : "Unavailable";
-  detail_tile(tiles[0], 24, 94, 352, 320, action, default_icon(primary), fonts);
+  detail_tile(tiles[0], 24, 94, portrait ? 432 : 352, 320, action, default_icon(primary), fonts);
   style_entity_tile(tiles[0], primary, online, false);
-  place_label(tiles[0].icon, 140, 44, 72, 72, fonts.icons, LV_TEXT_ALIGN_CENTER);
-  place_label(tiles[0].name, 10, 155, 332, 40, fonts.medium, LV_TEXT_ALIGN_CENTER);
-  place_label(tiles[0].state, 10, 215, 332, 34, fonts.medium, LV_TEXT_ALIGN_CENTER);
+  place_label(tiles[0].icon, portrait ? 180 : 140, 44, 72, 72, fonts.icons, LV_TEXT_ALIGN_CENTER);
+  place_label(tiles[0].name, 10, 155, portrait ? 412 : 332, 40, fonts.medium, LV_TEXT_ALIGN_CENTER);
+  place_label(tiles[0].state, 10, 215, portrait ? 412 : 332, 34, fonts.medium, LV_TEXT_ALIGN_CENTER);
   lv_label_set_text(tiles[0].state, state_text(primary, false));
   visible(tiles[0].state, true);
-  render_detail_back(tiles[1], fonts);
-  render_detail_related(tiles, fonts, find_detail(details, primary.entity), details, online, 420, 360);
+  render_detail_back(tiles[1], fonts, portrait);
+  render_detail_related(tiles, fonts, find_detail(details, primary.entity), details, online, 420, 360, portrait, 480);
 }
 inline void render_detail_value(const DetailWidgets &widgets, DetailMode mode, const LightData *light,
                                 float first, float second, bool hide_missing = false) {
@@ -133,8 +138,10 @@ inline void render_detail_value(const DetailWidgets &widgets, DetailMode mode, c
     }
     const float angle = first * float(M_PI) / 180;
     const float radius = std::max(0.0f, second) * 1.195f;
-    lv_obj_set_pos(widgets.marker, int(239.5f + std::cos(angle) * radius) - 8,
-                    int(251.5f - std::sin(angle) * radius) - 8);
+    const float center_x = lv_obj_get_x(widgets.wheel) + (lv_obj_get_width(widgets.wheel) - 1) / 2.0f;
+    const float center_y = lv_obj_get_y(widgets.wheel) + (lv_obj_get_height(widgets.wheel) - 1) / 2.0f;
+    lv_obj_set_pos(widgets.marker, int(center_x + std::cos(angle) * radius) - 8,
+                    int(center_y - std::sin(angle) * radius) - 8);
   } else {
     const bool temperature = mode == DetailMode::TEMPERATURE;
     lv_slider_set_range(widgets.slider, temperature ? light->min_kelvin : 0,

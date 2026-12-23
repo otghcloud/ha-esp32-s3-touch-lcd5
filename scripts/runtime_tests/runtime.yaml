@@ -3,7 +3,7 @@ substitutions:
 
 esphome:
   name: dynamic-host
-  min_version: 2026.11.0
+  min_version: 2026.12.2
   compile_process_limit: 2
   on_boot:
   - priority: -101
@@ -123,7 +123,10 @@ esphome:
             lv_obj_update_layout(lv_layer_top());
             lv_area_t area;
             lv_obj_get_coords(widget, &area);
-            id(dashboard).begin_touch(1, (area.x1 + area.x2) / 2, (area.y1 + area.y2) / 2);
+            const int x = (area.x1 + area.x2) / 2;
+            const int y = (area.y1 + area.y2) / 2;
+            const bool portrait = id(dashboard_lvgl).get_rotation() == esphome::display::DISPLAY_ROTATION_90_DEGREES;
+            id(dashboard).begin_touch(1, portrait ? 799 - y : x, portrait ? x : y);
             const auto action = id(dashboard).end_touch();
             lv_obj_update_layout(lv_screen_active());
             lv_obj_update_layout(lv_layer_top());
@@ -1475,6 +1478,21 @@ esphome:
           require(std::string(lv_label_get_text(id(detail_value))) == "#FF0000",
                   "colour displays a full-value RGB hex code independent of light brightness");
           require(value_centred(id(detail_wheel)), "colour value is centred over its wheel");
+          lv_obj_set_pos(id(detail_wheel), 140, 142);
+          lv_obj_update_layout(id(light_detail));
+          id(dashboard).begin_touch(1, 379, 262);
+          require(std::string(lv_label_get_text(id(detail_value))) == "#FF0001",
+                  "colour touch and preview follow a repositioned wheel");
+          lv_obj_update_layout(id(light_detail));
+          lv_area_t moved_marker;
+          lv_obj_get_coords(id(detail_marker), &moved_marker);
+          require(std::abs((moved_marker.x1 + moved_marker.x2) / 2.0f - 379) <= 2 &&
+                  std::abs((moved_marker.y1 + moved_marker.y2) / 2.0f - 262) <= 2,
+                  "colour marker follows a repositioned wheel");
+          lv_obj_set_pos(id(detail_wheel), 120, 132);
+          lv_obj_update_layout(id(light_detail));
+          id(dashboard).update_touch(2, 379, 262);
+          id(dashboard).end_touch();
           const auto missing_readings = transform(detail_snapshot, [](JsonObject root) {
             root["pages"][0]["buttons"][0]["state"] = "off";
             auto light = root["light_details"][0];
@@ -1750,6 +1768,166 @@ esphome:
           require(hidden(id(light_detail)), "removing the primary entity safely closes detail view");
           choose_wake_page("Last used page");
           receive(snapshot(0));
+          id(dashboard).wake();
+
+          auto portrait_snapshot = [&](const std::string &body) {
+            return transform(body, [](JsonObject root) { root["orientation"] = "portrait"; });
+          };
+          auto portrait_hold = [&](lv_obj_t *widget) {
+            lv_obj_update_layout(lv_screen_active());
+            lv_area_t area;
+            lv_obj_get_coords(widget, &area);
+            const int x = (area.x1 + area.x2) / 2, y = (area.y1 + area.y2) / 2;
+            id(dashboard).begin_touch(1, 799 - y, x, 1000);
+            id(dashboard).check_touch_hold(1600);
+            id(dashboard).end_touch();
+          };
+          const std::array<lv_obj_t *, 18> portrait_tiles = {
+            id(button_0_0), id(button_0_1), id(button_0_2), id(button_0_3),
+            id(button_0_4), id(button_0_5), id(button_0_6), id(button_0_7),
+            id(button_0_8), id(button_0_9), id(button_0_10), id(button_0_11),
+            id(button_0_12), id(button_0_13), id(button_0_14), id(button_0_15),
+            id(button_0_16), id(button_0_17)
+          };
+          for (const auto &profile : {std::pair<const char *, int>{"2x2", 2}, {"4x2", 2}, {"6x3", 3}}) {
+            const int count = std::string(profile.first) == "2x2" ? 4 :
+                              std::string(profile.first) == "4x2" ? 8 : 18;
+            receive(portrait_snapshot(modern(profile.first)));
+            id(dashboard).wake();
+            require(id(dashboard_lvgl).get_width() == 480 && id(dashboard_lvgl).get_height() == 800,
+                    "portrait rotates the LVGL resolution");
+            for (int i = 0; i < count; i++) {
+              require(!hidden(portrait_tiles[i]) && within(portrait_tiles[i], 0, 56, 479, 751),
+                      "all portrait controls fit between header and footer");
+              if (i >= profile.second)
+                require(lv_obj_get_y(portrait_tiles[i]) > lv_obj_get_y(portrait_tiles[i - profile.second]),
+                        "portrait controls reflow into additional rows");
+              if (i % profile.second)
+                require(lv_obj_get_x(portrait_tiles[i]) > lv_obj_get_x(portrait_tiles[i - 1]),
+                        "portrait controls reflow into the expected columns");
+            }
+            tap(id(dashboard_menu));
+            require(!hidden(id(navigation)) && within(id(button_0_7), 0, 56, 479, 751),
+                    "portrait navigation fits all eight pages");
+            tap(id(button_0_0));
+            require(!hidden(id(page_0)), "portrait navigation routes a physical touch to the selected page");
+          }
+          auto header_pixel = sample_pixel(794, 5);
+          auto footer_pixel = sample_pixel(19, 5);
+          auto portrait_background = sample_pixel(399, 5);
+          auto expected_portrait_background = id(dashboard_background_portrait)->get_pixel(5, 400);
+          require(header_pixel.r == 0 && header_pixel.g == 0 && header_pixel.b == 0,
+                  "portrait header appears at the mounted panel's top");
+          require((footer_pixel.r >> 3) == (153 >> 3) && (footer_pixel.g >> 2) == (153 >> 2) &&
+                  (footer_pixel.b >> 3) == (153 >> 3), "portrait footer appears at the mounted panel's bottom");
+          require((portrait_background.r >> 3) == (expected_portrait_background.r >> 3) &&
+                  (portrait_background.g >> 2) == (expected_portrait_background.g >> 2) &&
+                  (portrait_background.b >> 3) == (expected_portrait_background.b >> 3),
+                  "portrait uses the dedicated background without tiling");
+          for (int invalid = 0; invalid < 3; invalid++) {
+            receive(transform(modern("2x2"), [invalid](JsonObject root) {
+              if (invalid == 0) root["orientation"] = "diagonal";
+              if (invalid == 1) root["orientation"] = nullptr;
+              if (invalid == 2) root["orientation"] = 90;
+              root["pages"][0]["title"] = "INVALID";
+            }));
+            require(id(dashboard_lvgl).get_width() == 480 &&
+                    std::string(lv_label_get_text(id(title_0))) != "INVALID",
+                    "invalid orientation rejects the complete snapshot atomically");
+          }
+          id(dashboard).begin_touch(1, 59, 400);
+          id(dashboard).update_touch(1, 59, 100);
+          require(id(dashboard).end_touch() == TouchAction::NEXT && !hidden(id(page_1)),
+                  "portrait horizontal swipe navigates using rotated coordinates");
+          id(dashboard).navigate(-1);
+          require(!hidden(id(page_0)), "portrait navigation returns to the original page");
+          receive(transform(modern("6x3"), [](JsonObject root) {
+            root["orientation"] = "portrait";
+            root["navigation_layout"] = "6x3";
+            root["homepage"]["enabled"] = true;
+          }));
+          require(!hidden(id(dashboard_dot_8)) && within(id(dashboard_dot_8), 0, 752, 319, 799),
+                  "nine portrait page dots remain clear of the footer actions");
+          tap(id(dashboard_settings));
+          require(!hidden(id(settings)) && within(id(button_0_0), 0, 56, 479, 751) &&
+                  within(id(button_0_1), 0, 56, 479, 751) && within(id(settings_ip), 0, 56, 479, 751),
+                  "portrait settings controls and device information fit the screen");
+          tap(id(dashboard_settings));
+          receive(portrait_snapshot(detail_snapshot));
+          id(dashboard).wake();
+          portrait_hold(id(button_0_0));
+          require(!hidden(id(light_detail)) && !hidden(id(detail_slider)) &&
+                  within(id(detail_slider), 0, 56, 479, 751), "portrait light details and slider fit");
+          lv_area_t slider_area;
+          lv_obj_get_coords(id(detail_slider), &slider_area);
+          const int slider_x = (slider_area.x1 + slider_area.x2) / 2;
+          id(dashboard).begin_touch(1, 799 - slider_area.y1, slider_x);
+          require(std::string(lv_label_get_text(id(detail_value))) == "100%",
+                  "portrait slider converts physical touch to logical coordinates");
+          id(dashboard).update_touch(2, 799 - slider_area.y1, slider_x);
+          id(dashboard).end_touch();
+          tap(id(button_0_4));
+          require(!hidden(id(detail_wheel)) && within(id(detail_wheel), 0, 56, 479, 751),
+                  "portrait colour wheel fits");
+          lv_area_t wheel_area;
+          lv_obj_get_coords(id(detail_wheel), &wheel_area);
+          const int wheel_y = (wheel_area.y1 + wheel_area.y2) / 2;
+          id(dashboard).begin_touch(1, 799 - wheel_y, wheel_area.x2);
+          require(std::string(lv_label_get_text(id(detail_value))).find("#FF") == 0,
+                  "portrait colour wheel uses rotated touch coordinates");
+          id(dashboard).update_touch(2, 799 - wheel_y, wheel_area.x2);
+          id(dashboard).end_touch();
+          tap(id(button_0_1));
+          receive(portrait_snapshot(lock_snapshot));
+          portrait_hold(id(button_0_0));
+          require(!hidden(id(light_detail)) && within(id(button_0_0), 0, 56, 479, 751) &&
+                  within(id(button_0_5), 0, 56, 479, 751) && within(id(button_0_6), 0, 56, 479, 751),
+                  "portrait lock action and both related controls fit");
+          tap(id(button_0_1));
+          receive(transform(snapshot(0), [](JsonObject root) {
+            root["orientation"] = "portrait";
+            root["homepage"]["enabled"] = true;
+            root["screensaver_enabled"] = true;
+          }));
+          tap(id(dashboard_menu));
+          tap(id(button_0_8));
+          require(!hidden(id(homepage)) && within(id(homepage_title), 0, 0, 479, 55),
+                  "portrait Homepage is reachable");
+          wallpanel::DisplayIdle portrait_idle;
+          id(dashboard).set_screensaver_time(2);
+          id(dashboard).check_screensaver(portrait_idle, 2000);
+          require(!hidden(id(dashboard_screensaver)) && within(id(screensaver_clock), 0, 0, 479, 799) &&
+                  within(id(screensaver_date), 0, 0, 479, 799), "portrait screensaver fits the display");
+          portrait_background = sample_pixel(699, 5);
+          expected_portrait_background = id(dashboard_background_portrait)->get_pixel(5, 100);
+          require((portrait_background.r >> 3) == (expected_portrait_background.r >> 3) &&
+                  (portrait_background.g >> 2) == (expected_portrait_background.g >> 2) &&
+                  (portrait_background.b >> 3) == (expected_portrait_background.b >> 3),
+                  "portrait screensaver uses the dedicated background");
+          receive(transform(snapshot(0), [](JsonObject root) { root["screensaver_enabled"] = true; }));
+          require(!hidden(id(dashboard_screensaver)) && id(dashboard_lvgl).get_width() == 800,
+                  "switching to landscape preserves an active screensaver");
+          receive(transform(snapshot(0), [](JsonObject root) {
+            root["screensaver_enabled"] = true;
+            root["orientation"] = "portrait";
+          }));
+          require(!hidden(id(dashboard_screensaver)) && id(dashboard_lvgl).get_width() == 480,
+                  "switching back to portrait preserves an active screensaver");
+          id(dashboard).wake();
+          id(dashboard).begin_update();
+          require(!hidden(id(dashboard_updating)) && within(id(dashboard_updating), 0, 0, 479, 799),
+                  "portrait OTA overlay covers the display");
+          receive(snapshot(0));
+          require(id(dashboard_lvgl).get_width() == 480, "OTA blocks orientation changes");
+          id(dashboard).finish_update();
+          id(dashboard).begin_touch(1, 40, 448);
+          receive(snapshot(0));
+          require(id(dashboard).end_touch() == TouchAction::NONE,
+                  "orientation changes cancel an in-progress touch");
+          require(id(dashboard_lvgl).get_width() == 800 && id(dashboard_lvgl).get_height() == 480,
+                  "legacy snapshots switch back to landscape");
+          check_chrome();
+          id(dashboard).set_screensaver_time(60);
           id(dashboard).wake();
           ESP_LOGI("runtime_test", "All runtime dashboard assertions passed");
           if (std::getenv("WALLPANEL_API_TEST") == nullptr)

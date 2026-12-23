@@ -7,11 +7,11 @@ namespace wallpanel {
 inline void visible(lv_obj_t *widget, bool show) {
   lv_obj_set_hidden(widget, !show);
 }
-inline void position_button(lv_obj_t *button, Layout layout, size_t count, size_t rank) {
-  const auto profile = grid(layout);
+inline void position_button(lv_obj_t *button, Layout layout, size_t count, size_t rank, bool portrait = false) {
+  const auto profile = grid(layout, portrait);
   const int row = rank / profile.columns;
   const int in_row = std::min(int(count) - row * profile.columns, profile.columns);
-  const int left = (800 - in_row * profile.width - (in_row - 1) * profile.gap) / 2;
+  const int left = ((portrait ? 480 : 800) - in_row * profile.width - (in_row - 1) * profile.gap) / 2;
   lv_obj_set_size(button, profile.width, profile.height);
   lv_obj_set_style_pad_all(button, 0, 0);
   lv_obj_set_style_border_width(button, 1, 0);

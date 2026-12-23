@@ -45,6 +45,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
   void bind_screensaver(lv_obj_t *screensaver) { screensaver_ = screensaver; }
   void bind_update(lv_obj_t *overlay) { update_overlay_ = overlay; }
   void bind_detail(const DetailWidgets &widgets) { detail_widgets_ = widgets; }
+  void bind_orientation(std::function<void(bool)> apply) { apply_orientation_ = std::move(apply); }
   void loop() override {
     check_touch_hold();
     if (ready_ && !updating_ && !screensaver_active_ && view_ == View::SETTINGS &&
@@ -175,6 +176,21 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       Layout navigation_layout = Layout::TWO_BY_TWO;
       if (!read_layout(root["navigation_layout"], navigation_layout))
         return false;
+      bool portrait = false;
+      auto orientation = root["orientation"];
+      if (!orientation.isUnbound()) {
+        if (!orientation.is<const char *>() ||
+            (std::string(orientation.as<const char *>()) != "landscape" &&
+             std::string(orientation.as<const char *>()) != "portrait")) {
+          ESP_LOGE("dashboard", "Orientation must be landscape or portrait; configuration unchanged");
+          return false;
+        }
+        portrait = std::string(orientation.as<const char *>()) == "portrait";
+      }
+      if (portrait != portrait_ && !apply_orientation_) {
+        ESP_LOGE("dashboard", "Orientation callback is not bound; configuration unchanged");
+        return false;
+      }
       if (!root["screensaver_enabled"].is<bool>()) {
         ESP_LOGE("dashboard", "Screensaver enabled must be a boolean; configuration unchanged");
         return false;
@@ -320,7 +336,8 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
                  unsigned(page_count));
         return false;
       }
-      bool layout_changed = navigation_layout != navigation_layout_ || screensaver_enabled != screensaver_enabled_ ||
+      const bool orientation_changed = portrait != portrait_;
+      bool layout_changed = orientation_changed || navigation_layout != navigation_layout_ || screensaver_enabled != screensaver_enabled_ ||
                             next_order != page_order_ || homepage.enabled != homepage_.enabled ||
                             homepage.position != homepage_.position || homepage.title != homepage_.title;
       const auto *old_light = find_light(details_, detail_entity_);
@@ -358,6 +375,12 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       if (layout_changed) {
         layout_revision_++;
         detail_editing_ = detail_pending_ = false;
+      }
+      if (orientation_changed) {
+        gesture_.finish();
+        hold_candidate_ = false;
+        portrait_ = portrait;
+        apply_orientation_(portrait_);
       }
       if (blueprint_release != PROJECT_VERSION && blueprint_release != blueprint_release_)
         ESP_LOGW("dashboard", "Blueprint release %s differs from firmware %s",
@@ -512,6 +535,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
 
   void begin_touch(int id, int x, int y, uint32_t now = esphome::millis()) {
     if (updating_) return;
+    rotate_touch(x, y);
     gesture_.begin(id, x, y, now);
     hold_candidate_ = false;
     detail_editing_ = false;
@@ -560,6 +584,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
   }
 
   void update_touch(int id, int x, int y) {
+    rotate_touch(x, y);
     gesture_.update(id, x, y);
     if (hold_candidate_ && !gesture_.hold_stationary()) {
       if (gesture_.valid())
@@ -769,7 +794,9 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
     const auto *light = find_light(details_, detail_entity_);
     if (!supports_mode(light, detail_mode_)) return;
     if (detail_mode_ == DetailMode::COLOUR) {
-      const float dx = x - 239.5f, dy = 251.5f - y;
+      lv_area_t area;
+      lv_obj_get_coords(detail_widgets_.wheel, &area);
+      const float dx = x - (area.x1 + area.x2) / 2.0f, dy = (area.y1 + area.y2) / 2.0f - y;
       edit_first_ = std::fmod(std::atan2(dy, dx) * 180 / float(M_PI) + 360, 360);
       edit_second_ = std::min(100.0f, std::hypot(dx, dy) / 1.195f);
     } else {
@@ -877,11 +904,14 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       for (size_t i = 0; i < 2; i++)
         if (hit_widget(buttons_[5 + i].button, x, y)) return {TargetKind::RELATED, i};
       const auto *primary = primary_detail();
+      lv_area_t wheel_area;
+      lv_obj_get_coords(detail_widgets_.wheel, &wheel_area);
       if (primary && online_ && known_state(*primary) &&
           ((detail_mode_ != DetailMode::COLOUR &&
             hit_widget(detail_widgets_.slider, x, y, DETAIL_SLIDER_TOUCH_PADDING)) ||
            (detail_mode_ == DetailMode::COLOUR && hit_widget(detail_widgets_.wheel, x, y) &&
-            std::hypot(x - 239.5f, y - 251.5f) <= 120)))
+            std::hypot(x - (wheel_area.x1 + wheel_area.x2) / 2.0f,
+                       y - (wheel_area.y1 + wheel_area.y2) / 2.0f) <= 120)))
         return {TargetKind::EDIT, 0};
       return {};
     }
@@ -920,6 +950,14 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
 
   static bool valid_entity(const std::string &entity) {
     return valid_entity_id(entity);
+  }
+
+  void rotate_touch(int &x, int &y) const {
+    if (portrait_) {
+      const int physical_x = x;
+      x = y;
+      y = 799 - physical_x;
+    }
   }
 
   void render() {
@@ -961,7 +999,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       visible(widgets.icon, !page.icon.empty());
       if (!page.icon.empty()) lv_label_set_text(widgets.icon, mdi_glyph(page.icon));
       lv_obj_set_x(widgets.title, page.icon.empty() ? 24 : 70);
-      lv_obj_set_width(widgets.title, (!page.temperature.empty() ? 570 : 776) -
+      lv_obj_set_width(widgets.title, (!page.temperature.empty() ? (portrait_ ? 340 : 570) : (portrait_ ? 456 : 776)) -
                                          (page.icon.empty() ? 24 : 70));
     }
     for (const auto p : content_order()) {
@@ -971,8 +1009,11 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
     for (size_t d = 0; d < dots_.size(); d++) {
       visible(dots_[d], (view_ == View::BUTTONS || view_ == View::HOMEPAGE) &&
                         page_count > 1 && d < page_count);
-      const int width = page_count > 0 ? int((page_count - 1) * 20 + 12) : 0;
-      lv_obj_set_x(dots_[d], 400 - width / 2 + int(d * 20));
+      const int spacing = portrait_ ? 16 : 20;
+      const int dot_size = portrait_ ? 10 : 12;
+      const int width = page_count > 0 ? int((page_count - 1) * spacing + dot_size) : 0;
+      lv_obj_set_size(dots_[d], dot_size, dot_size);
+      lv_obj_set_x(dots_[d], (portrait_ ? 240 : 400) - width / 2 + int(d * spacing));
       lv_obj_set_style_bg_opa(dots_[d], d == current_rank ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     }
     visible(buttons_container_, view_ == View::NAVIGATION || view_ == View::SETTINGS ||
@@ -985,12 +1026,12 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       if (!primary) return;
       if (primary->entity.starts_with("lock.")) {
         render_lock_detail(detail_widgets_, buttons_, fonts, page_title(detail_page_) + " - " + primary->name,
-                           *primary, details_, online_);
+                           *primary, details_, online_, portrait_);
         return;
       }
       const auto *light = find_light(details_, detail_entity_);
       render_light_detail(detail_widgets_, buttons_, fonts, page_title(detail_page_) + " - " + primary->name,
-                          *primary, light, details_, detail_mode_, online_);
+                          *primary, light, details_, detail_mode_, online_, portrait_);
       const char *status = !online_ ? "Home Assistant disconnected" :
                           !known_state(*primary) ? "Light unavailable" :
                           detail_error_ ? "Change not confirmed; showing reported state" :
@@ -1009,7 +1050,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       return;
     }
     if (view_ == View::SETTINGS) {
-      render_settings(buttons_, fonts);
+      render_settings(buttons_, fonts, portrait_);
       return;
     }
     if (view_ == View::HOMEPAGE)
@@ -1021,7 +1062,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
           render_menu_tile(buttons_[p], page_title(p),
                            p == HOME_SLOT ? "mdi:home" :
                              pages_[p].icon.empty() ? "mdi:view-dashboard" : pages_[p].icon,
-                           navigation_layout_, page_count, rank++, fonts);
+                           navigation_layout_, page_count, rank++, fonts, portrait_);
       }
       return;
     }
@@ -1038,7 +1079,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
         continue;
       render_entity_tile(button, data, page.layout,
                          page.compact ? button_count : grid(page.layout).capacity(),
-                         page.compact ? button_rank++ : b, fonts, online_);
+                         page.compact ? button_rank++ : b, fonts, online_, portrait_);
     }
   }
 
@@ -1061,6 +1102,8 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
   std::string settings_ip_;
   uint32_t settings_updated_{0};
   std::function<void()> restart_, power_wake_, power_sleep_, activity_, refresh_clock_;
+  std::function<void(bool)> apply_orientation_;
+  bool portrait_{false};
   bool sensor_hold_{false};
   bool manual_sleep_{false};
   bool automatic_sleep_{false};

@@ -317,7 +317,7 @@ class BlueprintTests(unittest.TestCase):
         snapshot = self.snapshot()
         self.assertEqual(snapshot["version"], 4)
         self.assertEqual(set(snapshot), {
-            "version", "blueprint_release", "latest_release", "navigation_layout",
+            "version", "blueprint_release", "latest_release", "navigation_layout", "orientation",
             "screensaver_enabled", "homepage", "localization", "wake_hold",
             "reverse_active", "light_details", "lock_details", "detail_entities",
             "page_order", "pages",
@@ -337,6 +337,14 @@ class BlueprintTests(unittest.TestCase):
         indicator = self.snapshot()["pages"][0]["buttons"][0]["indicator"]
         self.assertEqual(set(indicator), {"state", "active", "available"})
         self.assertEqual(indicator, {"state": "on", "active": True, "available": True})
+
+    def test_orientation_defaults_and_validation(self):
+        self.assertEqual(self.snapshot()["orientation"], "landscape")
+        self.inputs["orientation"] = "portrait"
+        self.assertEqual(self.snapshot()["orientation"], "portrait")
+        self.assertEqual(self.variables()["configuration_error"], "")
+        self.inputs["orientation"] = "upside-down"
+        self.assertEqual(self.variables()["configuration_error"], "Invalid display orientation.")
 
     def test_all_144_controls_have_indicator_inputs_with_compatible_defaults(self):
         definitions = {}

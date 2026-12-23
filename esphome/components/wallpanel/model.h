@@ -22,7 +22,14 @@ struct Grid {
   size_t capacity() const { return columns * rows; }
 };
 
-inline Grid grid(Layout layout) {
+inline Grid grid(Layout layout, bool portrait = false) {
+  if (portrait) {
+    if (layout == Layout::FOUR_BY_TWO)
+      return {2, 4, 210, 150, 20};
+    if (layout == Layout::SIX_BY_THREE)
+      return {3, 6, 140, 100, 10};
+    return {2, 2, 210, 280, 20};
+  }
   if (layout == Layout::FOUR_BY_TWO)
     return {4, 2, 175, 155, 20};
   if (layout == Layout::SIX_BY_THREE)
