@@ -4,8 +4,6 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited, ready_for_review]
-  push:
-    branches: [main]
   merge_group:
   workflow_dispatch:
   workflow_call:
@@ -42,7 +40,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Validate PR title and new commit messages
-        if: contains(fromJSON('["pull_request", "push", "merge_group"]'), github.event_name)
+        if: contains(fromJSON('["pull_request", "merge_group"]'), github.event_name)
         run: python scripts/release.py commits --event "$GITHUB_EVENT_PATH"
       - name: Generate the release version under test
         if: inputs.release_version != ''

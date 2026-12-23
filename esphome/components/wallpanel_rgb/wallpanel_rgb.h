@@ -8,9 +8,13 @@ namespace esphome::wallpanel_rgb {
 class WallpanelRgb : public mipi_rgb::MipiRgb {
  public:
   using MipiRgb::MipiRgb;
+  // ESP-IDF detects incomplete bounce transfers and recovers at VSYNC.
+  // Unconditional restarts can themselves shift a frame when the ISR runs late.
+  void loop() override {}
   void dump_config() override {
     MipiRgb::dump_config();
     ESP_LOGCONFIG("wallpanel_rgb", "Portrait copy: tiled 16x16 RGB565");
+    ESP_LOGCONFIG("wallpanel_rgb", "RGB recovery: automatic on incomplete bounce transfers");
   }
 
  protected:
