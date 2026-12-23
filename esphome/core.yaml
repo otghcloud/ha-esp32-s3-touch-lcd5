@@ -17,6 +17,9 @@ esp32:
     type: esp-idf
     sdkconfig_options:
       CONFIG_LCD_RGB_RESTART_IN_VSYNC: "n"
+      CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
     advanced:
       flash_chip: generic
 

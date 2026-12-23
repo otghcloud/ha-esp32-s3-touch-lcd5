@@ -15,6 +15,12 @@ class WallpanelRgb : public mipi_rgb::MipiRgb {
     MipiRgb::dump_config();
     ESP_LOGCONFIG("wallpanel_rgb", "Portrait copy: tiled 16x16 RGB565");
     ESP_LOGCONFIG("wallpanel_rgb", "RGB recovery: automatic on incomplete bounce transfers");
+#ifdef USE_ESP32_VARIANT_ESP32S3
+    ESP_LOGCONFIG("wallpanel_rgb", "Cache: instruction=%u KiB data=%u KiB data-line=%u bytes",
+                  unsigned(CONFIG_ESP32S3_INSTRUCTION_CACHE_SIZE / 1024),
+                  unsigned(CONFIG_ESP32S3_DATA_CACHE_SIZE / 1024),
+                  unsigned(CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE));
+#endif
   }
 
  protected:
