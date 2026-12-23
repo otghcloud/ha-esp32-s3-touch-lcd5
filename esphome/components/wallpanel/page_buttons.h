@@ -4,7 +4,7 @@
 namespace wallpanel {
 inline void render_entity_tile(const ButtonWidgets &button, const ButtonData &data, Layout layout,
                                size_t count, size_t rank, const Fonts &fonts, bool online, bool portrait = false) {
-  position_button(button.button, layout, count, rank, portrait);
+  position_button(button.button, layout, count, rank, portrait, fonts.light);
   visible(button.icon, true);
   const auto profile = grid(layout, portrait);
   const bool large = layout == Layout::TWO_BY_TWO;
@@ -30,7 +30,7 @@ inline void render_entity_tile(const ButtonWidgets &button, const ButtonData &da
   lv_label_set_text(button.name, data.name.c_str());
   const bool available = online && known_state(data);
   visible(button.unavailable, (!available || (data.indicator.configured && !data.indicator.available)) && !compact);
-  style_entity_tile(button, data, online);
+  style_entity_tile(button, data, online, true, fonts.light);
   lv_label_set_text(button.icon, data.display_icon);
   lv_label_set_text(button.state, state_text(data));
 }

@@ -317,7 +317,7 @@ class BlueprintTests(unittest.TestCase):
         snapshot = self.snapshot()
         self.assertEqual(snapshot["version"], 4)
         self.assertEqual(set(snapshot), {
-            "version", "blueprint_release", "latest_release", "navigation_layout", "orientation",
+            "version", "blueprint_release", "latest_release", "navigation_layout", "orientation", "theme",
             "screensaver_enabled", "homepage", "localization", "wake_hold",
             "reverse_active", "light_details", "lock_details", "detail_entities",
             "page_order", "pages",
@@ -345,6 +345,14 @@ class BlueprintTests(unittest.TestCase):
         self.assertEqual(self.variables()["configuration_error"], "")
         self.inputs["orientation"] = "upside-down"
         self.assertEqual(self.variables()["configuration_error"], "Invalid display orientation.")
+
+    def test_theme_defaults_selection_and_validation(self):
+        self.assertEqual(self.snapshot()["theme"], "dark")
+        self.inputs["theme"] = "light"
+        self.assertEqual(self.snapshot()["theme"], "light")
+        self.assertEqual(self.variables()["configuration_error"], "")
+        self.inputs["theme"] = "sepia"
+        self.assertEqual(self.variables()["configuration_error"], "Invalid display theme.")
 
     def test_all_144_controls_have_indicator_inputs_with_compatible_defaults(self):
         definitions = {}

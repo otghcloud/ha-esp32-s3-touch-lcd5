@@ -10,10 +10,10 @@ inline void render_menu_tile(const ButtonWidgets &button, const std::string &tit
   visible(button.unavailable, false);
   lv_obj_remove_state(button.button, LV_STATE_DISABLED);
   lv_obj_set_style_opa(button.button, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(button.button, lv_color_hex(0x171F2C), 0);
+  lv_obj_set_style_bg_color(button.button, lv_color_hex(theme_color(0x171F2C, fonts.light)), 0);
   lv_obj_set_style_bg_opa(button.button, LV_OPA_90, 0);
-  lv_obj_set_style_text_color(button.name, lv_color_hex(0xF2F4F8), 0);
-  position_button(button.button, layout, count, rank, portrait);
+  lv_obj_set_style_text_color(button.name, lv_color_hex(theme_color(0xF2F4F8, fonts.light)), 0);
+  position_button(button.button, layout, count, rank, portrait, fonts.light);
   const auto profile = grid(layout, portrait);
   const bool large = layout == Layout::TWO_BY_TWO;
   if (portrait && large) {
@@ -28,6 +28,6 @@ inline void render_menu_tile(const ButtonWidgets &button, const std::string &tit
   }
   lv_label_set_text(button.name, title.c_str());
   lv_label_set_text(button.icon, mdi_glyph(icon));
-  lv_obj_set_style_text_color(button.icon, lv_color_hex(0xF2F4F8), 0);
+  lv_obj_set_style_text_color(button.icon, lv_color_hex(theme_color(0xF2F4F8, fonts.light)), 0);
 }
 }  // namespace wallpanel

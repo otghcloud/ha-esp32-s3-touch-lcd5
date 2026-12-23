@@ -48,7 +48,12 @@ struct NavigationWidgets {
 };
 struct Fonts {
   const lv_font_t *icons, *dense, *medium, *small, *ui;
+  bool light{false};
 };
+inline uint32_t theme_color(uint32_t dark, bool light) {
+  if (!light) return dark;
+  return dark == 0xF2F4F8 ? 0x000000 : dark ^ 0xFFFFFF;
+}
 struct IndicatorData {
   std::string state;
   bool configured{false}, active{false}, available{false};

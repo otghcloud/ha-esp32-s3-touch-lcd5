@@ -46,9 +46,7 @@ esphome:
         \ lv_obj_set_size(obj, width, height);\n  lv_obj_set_width(id(dashboard_header), width);\n  lv_obj_set_width(id(dashboard_footer),\
         \ width);\n  lv_obj_set_y(id(dashboard_footer), height - 48);\n  lv_obj_set_pos(id(dashboard_menu),\
         \ width - 56, height - 46);\n  lv_obj_set_pos(id(dashboard_settings), width - 108, height - 46);\n\
-        \  auto *background = portrait ? id(dashboard_background_portrait) : id(dashboard_background);\n\
-        \  lv_obj_set_style_bg_image_src(lv_screen_active(), background, 0);\n  lv_obj_set_style_bg_image_src(id(dashboard_screensaver),\
-        \ background, 0);\n  lv_obj_set_width(id(navigation_title), portrait ? 432 : 560);\n  lv_obj_set_width(id(homepage_title),\
+        \  lv_obj_set_width(id(navigation_title), portrait ? 432 : 560);\n  lv_obj_set_width(id(homepage_title),\
         \ portrait ? 432 : 560);\n  lv_obj_set_width(id(settings_title), portrait ? 432 : 560);\n  lv_obj_set_width(id(detail_title),\
         \ portrait ? 432 : 560);\n  lv_obj_set_pos(id(detail_status), portrait ? 20 : 138, portrait ?\
         \ 500 : 64);\n  lv_obj_set_width(id(detail_status), portrait ? 440 : 438);\n  lv_obj_set_pos(id(detail_slider),\
@@ -77,8 +75,164 @@ esphome:
         \ portrait ? 88 : 156);\n  lv_obj_set_x(id(thermometer_6), portrait ? 340 : 592);\n  lv_obj_set_x(id(temperature_6),\
         \ portrait ? 368 : 620);\n  lv_obj_set_width(id(temperature_6), portrait ? 88 : 156);\n  lv_obj_set_x(id(thermometer_7),\
         \ portrait ? 340 : 592);\n  lv_obj_set_x(id(temperature_7), portrait ? 368 : 620);\n  lv_obj_set_width(id(temperature_7),\
-        \ portrait ? 88 : 156);\n});\nid(dashboard).initialize(id(dashboard_waiting), id(dashboard_connection));\n\
-        wallpanel::ReleasedTouchInput::attach(id(dashboard_lvgl).get_disp());"
+        \ portrait ? 88 : 156);\n});\nid(dashboard).bind_theme([](bool light, bool portrait) {\n  auto\
+        \ *background = light\n      ? (portrait ? id(dashboard_background_light_portrait) : id(dashboard_background_light))\n\
+        \      : (portrait ? id(dashboard_background_portrait) : id(dashboard_background));\n  lv_obj_set_style_bg_image_src(lv_screen_active(),\
+        \ background, 0);\n  lv_obj_set_style_bg_image_src(id(dashboard_screensaver), background, 0);\n\
+        \  lv_obj_set_style_bg_color(id(dashboard_header), lv_color_hex(wallpanel::theme_color(0x000000,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_footer), lv_color_hex(wallpanel::theme_color(0x999999,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_0), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_0), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_0), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_0), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_1), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_1), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_1), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_1), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_2), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_2), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_2), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_2), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_3), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_3), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_3), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_3), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_4), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_4), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_4), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_4), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_5), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_5), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_5), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_5), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_6), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_6), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_6), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_6), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(title_7), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(page_icon_7), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(thermometer_7), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(temperature_7), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_0), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_0), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_0_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_0_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_1), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_1), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_1_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_1_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_2), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_2), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_2_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_2_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_3), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_3), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_3_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_3_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_4), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_4), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_4_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_4_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_5), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_5), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_5_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_5_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_6), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_6), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_6_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_6_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_7), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_7), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_7_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_7_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_8), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_8), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_8_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_8_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_9), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_9), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_9_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_9_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_10), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_10), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_10_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_10_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_11), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_11), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_11_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_11_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_12), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_12), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_12_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_12_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_13), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_13), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_13_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_13_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_14), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_14), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_14_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_14_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_15), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_15), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_15_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_15_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_16), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_16), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_16_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_16_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(button_0_17), lv_color_hex(wallpanel::theme_color(0x171F2C,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(button_0_17), lv_color_hex(wallpanel::theme_color(0x344154,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_17_icon), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(button_0_17_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(navigation_title), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(homepage_title), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(homepage_placeholder), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_title), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_overview), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_name_label), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_name), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_version_label), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_version), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_ip_label), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(settings_ip), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(detail_title), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(detail_status), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(detail_value), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(detail_marker), lv_color_hex(wallpanel::theme_color(0xFFFFFF,\
+        \ light)), 0);\n  lv_obj_set_style_outline_color(id(detail_marker), lv_color_hex(wallpanel::theme_color(0x111827,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_0), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_0), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_1), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_1), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_2), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_2), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_3), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_3), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_4), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_4), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_5), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_5), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_6), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_6), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_7), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_7), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_dot_8), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_border_color(id(dashboard_dot_8), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(dashboard_waiting), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_screensaver), lv_color_hex(wallpanel::theme_color(0x111827,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(screensaver_clock), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(screensaver_date), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(dashboard_updating), lv_color_hex(wallpanel::theme_color(0x111827,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(update_title), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(update_hint), lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(lbl_time), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(dashboard_menu_icon), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_text_color(id(dashboard_settings_icon), lv_color_hex(wallpanel::theme_color(0x111111,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(lv_screen_active(), lv_color_hex(wallpanel::theme_color(0x111827,\
+        \ light)), 0);\n  lv_obj_set_style_bg_color(id(detail_slider),\n      lv_color_hex(wallpanel::theme_color(0xF2F4F8,\
+        \ light)), LV_PART_INDICATOR);\n  lv_obj_invalidate(lv_screen_active());\n});\nid(dashboard).initialize(id(dashboard_waiting),\
+        \ id(dashboard_connection));\nwallpanel::ReleasedTouchInput::attach(id(dashboard_lvgl).get_disp());"
 font:
 - file: gfonts://Roboto
   id: font_large
@@ -15090,6 +15244,14 @@ image:
   file: ../assets/background_dark_portrait.png
   id: dashboard_background_portrait
   type: RGB565
+  resize: 480x800
+- platform: wallpanel_background
+  file: ../assets/background_light.png
+  id: dashboard_background_light
+  resize: 800x480
+- platform: wallpanel_background
+  file: ../assets/background_light_portrait.png
+  id: dashboard_background_light_portrait
   resize: 480x800
 - platform: file
   file: ../assets/light_colour_wheel.png

@@ -66,6 +66,7 @@ Create an automation from **Waveshare Touch LCD HA-Panel**:
 3. Choose entities, optional titles, tap actions, page icons and temperature sensors. Turn off a page's **Enabled** switch to hide it without clearing its settings. Empty pages are hidden too.
 4. Under **Navigation > Page order and titles**, set page titles and drag rows into order. Keep each row's page slot unchanged.
 5. Under **Appearance > Display orientation**, choose landscape or portrait. Portrait is for a panel mounted with the landscape header on the left and footer on the right.
+   Under **Appearance > Display theme**, choose dark (default) or light. Light uses the matching light background and inverted neutral surfaces/text; entity icon colours stay unchanged.
 6. Save and enable the automation, then run its actions once.
 
 Keep **one dashboard automation per panel** enabled. Future state changes and reconnects update it automatically.
@@ -87,7 +88,7 @@ After a restart the waiting screen starts in landscape and switches when Home As
 
 An optional per-button state indicator uses another entity's raw state and configurable active states (default `on`) for appearance only. Commands still target the selected control. An unavailable indicator does not disable an available control. Without an override, scripts show IDLE/RUNNING and other controls retain their usual states.
 
-Active controls are normally white. **Appearance > Reverse active state** changes that visual rule, not the action. Locks are normally active when unlocked.
+Active controls are normally white in the dark theme or black in the light theme. **Appearance > Reverse active state** changes that visual rule, not the action. Locks are normally active when unlocked.
 
 The clock is bottom-left; optional page icons and temperatures appear in the header. Settings shows Restart/Sleep and device information. Detail Back sits beside the footer cog and menu.
 

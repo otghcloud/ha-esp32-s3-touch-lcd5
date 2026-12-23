@@ -104,9 +104,18 @@ blueprint:
               options:
                 - {label: Landscape, value: landscape}
                 - {label: Portrait, value: portrait}
+        theme:
+          name: Display theme
+          description: Light inverts neutral surfaces and text and uses the light background. Entity icon colours are unchanged.
+          default: dark
+          selector:
+            select:
+              options:
+                - {label: Dark, value: dark}
+                - {label: Light, value: light}
         reverse_active:
           name: Reverse active state
-          description: White normally means ON/enabled, or unlocked for locks. Selected entities invert only this appearance rule, never the action.
+          description: The active fill (white in dark theme, black in light theme) normally means ON/enabled, or unlocked for locks. Selected entities invert only this appearance rule, never the action.
           default: []
           selector:
             entity:
@@ -3890,6 +3899,7 @@ variables:
     {% endif %}
   reverse_active: !input reverse_active
   orientation: !input orientation
+  theme: !input theme
   light_details: !input light_details
   lock_details: !input lock_details
   screensaver_enabled: !input screensaver_enabled
@@ -4200,6 +4210,7 @@ variables:
     {% endfor %}
     {{ ns.error
        or ('Invalid display orientation.' if orientation not in ['landscape', 'portrait'] else '')
+       or ('Invalid display theme.' if theme not in ['dark', 'light'] else '')
        or ('Invalid date/time preset.' if time_format not in ['24h', '12h'] or date_format not in ['long', 'weekday_short', 'dmy', 'mdy', 'iso', 'abbreviated'] else '')
        or ('Nine populated pages including Homepage require a 6x3 navigation layout.' if ns.pages > 8 and navigation_layout != '6x3' else '')
        or ('More than four populated pages require a 4x2 or 6x3 navigation layout.' if ns.pages > 4 and navigation_layout == '2x2' else '') }}
@@ -4419,7 +4430,7 @@ actions:
               {% endfor %}
             {% endfor %}
             {{ dict(version=4, blueprint_release=blueprint_release, latest_release='',
-                    navigation_layout=navigation_layout, orientation=orientation, screensaver_enabled=screensaver_enabled,
+                    navigation_layout=navigation_layout, orientation=orientation, theme=theme, screensaver_enabled=screensaver_enabled,
                     homepage=dict(enabled=homepage_enabled, position=ns.home_position, title=ns.home_title),
                     localization=dict(time=time_format, date=date_format), wake_hold=ns.hold,
                     reverse_active=reverse_active, light_details=ns.lights, lock_details=ns.locks,

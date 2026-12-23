@@ -7,7 +7,8 @@ namespace wallpanel {
 inline void visible(lv_obj_t *widget, bool show) {
   lv_obj_set_hidden(widget, !show);
 }
-inline void position_button(lv_obj_t *button, Layout layout, size_t count, size_t rank, bool portrait = false) {
+inline void position_button(lv_obj_t *button, Layout layout, size_t count, size_t rank, bool portrait = false,
+                            bool light = false) {
   const auto profile = grid(layout, portrait);
   const int row = rank / profile.columns;
   const int in_row = std::min(int(count) - row * profile.columns, profile.columns);
@@ -16,7 +17,7 @@ inline void position_button(lv_obj_t *button, Layout layout, size_t count, size_
   lv_obj_set_style_pad_all(button, 0, 0);
   lv_obj_set_style_border_width(button, 1, 0);
   lv_obj_set_style_radius(button, 18, 0);
-  lv_obj_set_style_border_color(button, lv_color_hex(0x344154), 0);
+  lv_obj_set_style_border_color(button, lv_color_hex(theme_color(0x344154, light)), 0);
   lv_obj_set_pos(button, left + int(rank % profile.columns) * (profile.width + profile.gap),
                  65 + row * (profile.height + 10));
 }
@@ -66,12 +67,12 @@ inline bool active_state(const ButtonData &button, bool online = true, bool indi
   return active != button.reverse_active;
 }
 inline void style_entity_tile(const ButtonWidgets &widgets, const ButtonData &data, bool online,
-                              bool indicator = true) {
+                              bool indicator = true, bool light = false) {
   const bool active = active_state(data, online, indicator);
   const bool available = online && known_state(data);
-  lv_obj_set_style_bg_color(widgets.button, lv_color_hex(active ? 0xFFFFFF : 0x171F2C), 0);
+  lv_obj_set_style_bg_color(widgets.button, lv_color_hex(theme_color(active ? 0xFFFFFF : 0x171F2C, light)), 0);
   lv_obj_set_style_bg_opa(widgets.button, active ? LV_OPA_COVER : LV_OPA_90, 0);
-  lv_obj_set_style_text_color(widgets.name, lv_color_hex(active ? 0x111827 : 0xF2F4F8), 0);
+  lv_obj_set_style_text_color(widgets.name, lv_color_hex(theme_color(active ? 0x111827 : 0xF2F4F8, light)), 0);
   uint32_t colour = state_color(data, online, indicator);
   if (active) {
     if (colour == 0x68D391) colour = 0x176D3F;

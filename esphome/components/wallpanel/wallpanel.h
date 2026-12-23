@@ -48,6 +48,7 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
   void bind_update(lv_obj_t *overlay) { update_overlay_ = overlay; }
   void bind_detail(const DetailWidgets &widgets) { detail_widgets_ = widgets; }
   void bind_orientation(std::function<void(bool)> apply) { apply_orientation_ = std::move(apply); }
+  void bind_theme(std::function<void(bool, bool)> apply) { apply_theme_ = std::move(apply); }
   void loop() override {
     check_touch_hold();
     if (ready_ && !updating_ && !screensaver_active_ && view_ == View::SETTINGS &&
@@ -191,6 +192,20 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       }
       if (portrait != portrait_ && !apply_orientation_) {
         ESP_LOGE("dashboard", "Orientation callback is not bound; configuration unchanged");
+        return false;
+      }
+      bool light = false;
+      const auto theme = root["theme"];
+      if (!theme.isUnbound()) {
+        if (!theme.is<const char *>() ||
+            (std::string(theme.as<const char *>()) != "dark" && std::string(theme.as<const char *>()) != "light")) {
+          ESP_LOGE("dashboard", "Theme must be dark or light; configuration unchanged");
+          return false;
+        }
+        light = std::string(theme.as<const char *>()) == "light";
+      }
+      if (light != light_ && !apply_theme_) {
+        ESP_LOGE("dashboard", "Theme callback is not bound; configuration unchanged");
         return false;
       }
       if (!root["screensaver_enabled"].is<bool>()) {
@@ -339,7 +354,8 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
         return false;
       }
       const bool orientation_changed = portrait != portrait_;
-      bool layout_changed = orientation_changed || navigation_layout != navigation_layout_ || screensaver_enabled != screensaver_enabled_ ||
+      const bool theme_changed = light != light_;
+      bool layout_changed = theme_changed || orientation_changed || navigation_layout != navigation_layout_ || screensaver_enabled != screensaver_enabled_ ||
                             next_order != page_order_ || homepage.enabled != homepage_.enabled ||
                             homepage.position != homepage_.position || homepage.title != homepage_.title;
       const auto *old_light = find_light(details_, detail_entity_);
@@ -383,6 +399,10 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
         hold_candidate_ = false;
         portrait_ = portrait;
         apply_orientation_(portrait_);
+      }
+      if (theme_changed || orientation_changed) {
+        light_ = light;
+        if (apply_theme_) apply_theme_(light_, portrait_);
       }
       if (blueprint_release != PROJECT_VERSION && blueprint_release != blueprint_release_)
         ESP_LOGW("dashboard", "Blueprint release %s differs from firmware %s",
@@ -1018,12 +1038,13 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
       lv_obj_set_size(dots_[d], dot_size, dot_size);
       lv_obj_set_x(dots_[d], (portrait_ ? 240 : 400) - width / 2 + int(d * spacing));
       lv_obj_set_style_bg_opa(dots_[d], d == current_rank ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+      lv_obj_set_style_bg_color(dots_[d], lv_color_hex(theme_color(0x111111, light_)), 0);
     }
     visible(buttons_container_, view_ == View::NAVIGATION || view_ == View::SETTINGS ||
                                 view_ == View::DETAIL || (view_ == View::BUTTONS && route_enabled(current_)));
     for (const auto &button : buttons_)
       visible(button.button, false);
-    const Fonts fonts{icons_, dense_icons_, medium_, small_, ui_icons_};
+    const Fonts fonts{icons_, dense_icons_, medium_, small_, ui_icons_, light_};
     if (view_ == View::DETAIL) {
       const auto *primary = primary_detail();
       if (!primary) return;
@@ -1106,6 +1127,8 @@ class Dashboard : public esphome::Component, public esphome::api::CustomAPIDevic
   uint32_t settings_updated_{0};
   std::function<void()> restart_, power_wake_, power_sleep_, activity_, refresh_clock_;
   std::function<void(bool)> apply_orientation_;
+  std::function<void(bool, bool)> apply_theme_;
+  bool light_{false};
   bool portrait_{false};
   bool sensor_hold_{false};
   bool manual_sleep_{false};

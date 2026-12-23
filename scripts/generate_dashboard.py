@@ -76,9 +76,6 @@ def orientation_binding():
         "  lv_obj_set_y(id(dashboard_footer), height - 48);",
         "  lv_obj_set_pos(id(dashboard_menu), width - 56, height - 46);",
         "  lv_obj_set_pos(id(dashboard_settings), width - 108, height - 46);",
-        "  auto *background = portrait ? id(dashboard_background_portrait) : id(dashboard_background);",
-        "  lv_obj_set_style_bg_image_src(lv_screen_active(), background, 0);",
-        "  lv_obj_set_style_bg_image_src(id(dashboard_screensaver), background, 0);",
         "  lv_obj_set_width(id(navigation_title), portrait ? 432 : 560);",
         "  lv_obj_set_width(id(homepage_title), portrait ? 432 : 560);",
         "  lv_obj_set_width(id(settings_title), portrait ? 432 : 560);",
@@ -117,6 +114,47 @@ def orientation_binding():
     return "\n".join(lines)
 
 
+def theme_binding(widgets):
+    lines = [
+        "id(dashboard).bind_theme([](bool light, bool portrait) {",
+        "  auto *background = light",
+        "      ? (portrait ? id(dashboard_background_light_portrait) : id(dashboard_background_light))",
+        "      : (portrait ? id(dashboard_background_portrait) : id(dashboard_background));",
+        "  lv_obj_set_style_bg_image_src(lv_screen_active(), background, 0);",
+        "  lv_obj_set_style_bg_image_src(id(dashboard_screensaver), background, 0);",
+    ]
+    neutral = {0xF2F4F8, 0xFFFFFF, 0x000000, 0x111111, 0x111827, 0x171F2C, 0x344154, 0x999999}
+
+    def visit(items):
+        for item in items:
+            properties = next(iter(item.values()))
+            widget_id = properties.get("id")
+            if widget_id:
+                for prop in ("text_color", "bg_color", "border_color", "outline_color"):
+                    colour = properties.get(prop)
+                    if colour in neutral:
+                        lines.append(
+                            f"  lv_obj_set_style_{prop}(id({widget_id}), "
+                            f"lv_color_hex(wallpanel::theme_color(0x{colour:06X}, light)), 0);"
+                        )
+            visit(properties.get("widgets", []))
+
+    visit(widgets + [screensaver.build(), update.build()])
+    for name in ("lbl_time", "dashboard_menu_icon", "dashboard_settings_icon"):
+        lines.append(
+            f"  lv_obj_set_style_text_color(id({name}), "
+            "lv_color_hex(wallpanel::theme_color(0x111111, light)), 0);"
+        )
+    lines += [
+        "  lv_obj_set_style_bg_color(lv_screen_active(), lv_color_hex(wallpanel::theme_color(0x111827, light)), 0);",
+        "  lv_obj_set_style_bg_color(id(detail_slider),",
+        "      lv_color_hex(wallpanel::theme_color(0xF2F4F8, light)), LV_PART_INDICATOR);",
+        "  lv_obj_invalidate(lv_screen_active());",
+        "});",
+    ]
+    return "\n".join(lines)
+
+
 def make_dashboard():
     page_widgets, bindings = buttons.build()
     menu, menu_binding = navigation.build()
@@ -136,6 +174,7 @@ def make_dashboard():
         "id(dashboard).bind_detail({id(light_detail), id(detail_title), id(detail_status), "
         "id(detail_slider), id(detail_value), id(detail_wheel), id(detail_marker)});",
         orientation_binding(),
+        theme_binding(widgets),
         "id(dashboard).initialize(id(dashboard_waiting), id(dashboard_connection));",
         "wallpanel::ReleasedTouchInput::attach(id(dashboard_lvgl).get_disp());",
     ]
@@ -165,6 +204,10 @@ def make_dashboard():
                    "id": "dashboard_background", "type": "RGB565", "resize": "800x480"},
                   {"platform": "file", "file": "../assets/background_dark_portrait.png",
                    "id": "dashboard_background_portrait", "type": "RGB565", "resize": "480x800"},
+                  {"platform": "wallpanel_background", "file": "../assets/background_light.png",
+                   "id": "dashboard_background_light", "resize": "800x480"},
+                  {"platform": "wallpanel_background", "file": "../assets/background_light_portrait.png",
+                   "id": "dashboard_background_light_portrait", "resize": "480x800"},
                   {"platform": "file", "file": "../assets/light_colour_wheel.png",
                    "id": "light_colour_wheel", "type": "RGB565", "transparency": "alpha_channel"}],
         "lvgl": {
