@@ -1,0 +1,36 @@
+#pragma once
+
+#include "esphome/components/mipi_rgb/mipi_rgb.h"
+#include "esphome/components/wallpanel/rotation.h"
+
+namespace esphome::wallpanel_rgb {
+
+class WallpanelRgb : public mipi_rgb::MipiRgb {
+ public:
+  using MipiRgb::MipiRgb;
+  void dump_config() override {
+    MipiRgb::dump_config();
+    ESP_LOGCONFIG("wallpanel_rgb", "Portrait copy: tiled 16x16 RGB565");
+  }
+
+ protected:
+  void draw_pixels_internal(int x, int y, int w, int h, const uint8_t *ptr,
+                            display::ColorBitness bitness, bool big_endian,
+                            int x_offset, int y_offset, int x_pad) override {
+    if (this->rotation_ != display::DISPLAY_ROTATION_90_DEGREES || this->buffer_ != nullptr ||
+        bitness != display::COLOR_BITNESS_565 || big_endian != this->big_endian_ || this->is_clipping()) {
+      MipiRgb::draw_pixels_internal(x, y, w, h, ptr, bitness, big_endian, x_offset, y_offset, x_pad);
+      return;
+    }
+    if (this->is_failed() || w <= 0 || h <= 0) return;
+    if (x < 0 || y < 0 || x + w > this->get_width() || y + h > this->get_height()) {
+      ESP_LOGE("wallpanel_rgb", "Invalid portrait flush (%d,%d) %dx%d", x, y, w, h);
+      return;
+    }
+    const size_t stride = size_t(x_offset) + w + x_pad;
+    const auto *source = reinterpret_cast<const uint16_t *>(ptr) + size_t(y_offset) * stride + x_offset;
+    wallpanel::blit_portrait_565(this->fb_, this->width_, source, x, y, w, h, stride);
+  }
+};
+
+}  // namespace esphome::wallpanel_rgb

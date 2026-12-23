@@ -26,6 +26,7 @@
 #include "light_actions.h"
 #include "releases.h"
 #include "redraw_debug.h"
+#include "touch_input.h"
 
 namespace wallpanel {
 

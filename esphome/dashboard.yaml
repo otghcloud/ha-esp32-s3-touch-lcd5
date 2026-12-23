@@ -77,7 +77,8 @@ esphome:
         \ portrait ? 88 : 156);\n  lv_obj_set_x(id(thermometer_6), portrait ? 340 : 592);\n  lv_obj_set_x(id(temperature_6),\
         \ portrait ? 368 : 620);\n  lv_obj_set_width(id(temperature_6), portrait ? 88 : 156);\n  lv_obj_set_x(id(thermometer_7),\
         \ portrait ? 340 : 592);\n  lv_obj_set_x(id(temperature_7), portrait ? 368 : 620);\n  lv_obj_set_width(id(temperature_7),\
-        \ portrait ? 88 : 156);\n});\nid(dashboard).initialize(id(dashboard_waiting), id(dashboard_connection));"
+        \ portrait ? 88 : 156);\n});\nid(dashboard).initialize(id(dashboard_waiting), id(dashboard_connection));\n\
+        wallpanel::ReleasedTouchInput::attach(id(dashboard_lvgl).get_disp());"
 font:
 - file: gfonts://Roboto
   id: font_large
