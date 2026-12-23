@@ -1,7 +1,7 @@
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
-  min_version: 2026.11.0
+  min_version: 2026.12.2
   project:
     name: "OTGH Cloud.HA Panel LCD5"
     version: ${wallpanel_release_version}

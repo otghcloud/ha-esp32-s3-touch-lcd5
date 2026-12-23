@@ -60,6 +60,63 @@ def render_icons():
     ])
 
 
+def orientation_binding():
+    containers = [f"id(page_{p})" for p in range(MAX_PAGES)] + [
+        "id(dashboard_tiles)", "id(navigation)", "id(homepage)", "id(settings)",
+        "id(light_detail)", "id(dashboard_screensaver)", "id(dashboard_updating)",
+    ]
+    lines = [
+        "id(dashboard).bind_orientation([](bool portrait) {",
+        "  id(dashboard_lvgl).set_rotation(portrait ? 90 : 0);",
+        "  const int width = portrait ? 480 : 800;",
+        "  const int height = portrait ? 800 : 480;",
+        "  for (auto *obj : {" + ", ".join(containers) + "}) lv_obj_set_size(obj, width, height);",
+        "  lv_obj_set_width(id(dashboard_header), width);",
+        "  lv_obj_set_width(id(dashboard_footer), width);",
+        "  lv_obj_set_y(id(dashboard_footer), height - 48);",
+        "  lv_obj_set_pos(id(dashboard_menu), width - 56, height - 46);",
+        "  lv_obj_set_pos(id(dashboard_settings), width - 108, height - 46);",
+        "  auto *background = portrait ? id(dashboard_background_portrait) : id(dashboard_background);",
+        "  lv_obj_set_style_bg_image_src(lv_screen_active(), background, 0);",
+        "  lv_obj_set_style_bg_image_src(id(dashboard_screensaver), background, 0);",
+        "  lv_obj_set_width(id(navigation_title), portrait ? 432 : 560);",
+        "  lv_obj_set_width(id(homepage_title), portrait ? 432 : 560);",
+        "  lv_obj_set_width(id(settings_title), portrait ? 432 : 560);",
+        "  lv_obj_set_width(id(detail_title), portrait ? 432 : 560);",
+        "  lv_obj_set_pos(id(detail_status), portrait ? 20 : 138, portrait ? 500 : 64);",
+        "  lv_obj_set_width(id(detail_status), portrait ? 440 : 438);",
+        "  lv_obj_set_pos(id(detail_slider), portrait ? 228 : 254, portrait ? 230 : 158);",
+        "  lv_obj_set_pos(id(detail_wheel), 120, portrait ? 215 : 132);",
+        "  lv_obj_set_y(id(detail_value), portrait ? 170 : 98);",
+        "  lv_obj_set_pos(id(screensaver_clock), 20, portrait ? 280 : 145);",
+        "  lv_obj_set_width(id(screensaver_clock), width - 40);",
+        "  lv_obj_set_style_text_font(id(screensaver_clock),",
+        "      portrait ? id(font_screensaver_portrait)->get_lv_font() : id(font_screensaver)->get_lv_font(), 0);",
+        "  lv_obj_set_pos(id(screensaver_date), 20, portrait ? 420 : 285);",
+        "  lv_obj_set_width(id(screensaver_date), width - 40);",
+        "  lv_obj_set_pos(id(settings_overview), portrait ? 24 : 292, portrait ? 235 : 80);",
+    ]
+    for name, landscape_y, portrait_y in (
+        ("name_label", 132, 285), ("name", 155, 310),
+        ("version_label", 214, 380), ("version", 237, 405),
+        ("ip_label", 296, 475), ("ip", 319, 500),
+    ):
+        lines.append(
+            f"  lv_obj_set_pos(id(settings_{name}), portrait ? 24 : 292, "
+            f"portrait ? {portrait_y} : {landscape_y});"
+        )
+        if not name.endswith("_label"):
+            lines.append(f"  lv_obj_set_width(id(settings_{name}), portrait ? 432 : 484);")
+    for p in range(MAX_PAGES):
+        lines.extend([
+            f"  lv_obj_set_x(id(thermometer_{p}), portrait ? 340 : 592);",
+            f"  lv_obj_set_x(id(temperature_{p}), portrait ? 368 : 620);",
+            f"  lv_obj_set_width(id(temperature_{p}), portrait ? 88 : 156);",
+        ])
+    lines.append("});")
+    return "\n".join(lines)
+
+
 def make_dashboard():
     page_widgets, bindings = buttons.build()
     menu, menu_binding = navigation.build()
@@ -78,6 +135,7 @@ def make_dashboard():
         "id(dashboard).bind_update(id(dashboard_updating));",
         "id(dashboard).bind_detail({id(light_detail), id(detail_title), id(detail_status), "
         "id(detail_slider), id(detail_value), id(detail_wheel), id(detail_marker)});",
+        orientation_binding(),
         "id(dashboard).initialize(id(dashboard_waiting), id(dashboard_connection));",
     ]
     return {
@@ -88,6 +146,8 @@ def make_dashboard():
                 + [{"file": {"type": "gfonts", "family": "Roboto", "weight": 700},
                     "id": "font_clock", "size": 16, "glyphsets": [], "glyphs": list("0123456789:- APM")}]
                 + [{"file": "gfonts://Roboto", "id": "font_screensaver", "size": 104,
+                    "glyphsets": [], "glyphs": list("0123456789:- APM")}]
+                + [{"file": "gfonts://Roboto", "id": "font_screensaver_portrait", "size": 72,
                     "glyphsets": [], "glyphs": list("0123456789:- APM")}]
                 + [{"file": f"{MDI_SOURCE}/fonts/materialdesignicons-webfont.ttf",
                     "id": name, "size": size, "bpp": 1, "glyphsets": [],
@@ -102,10 +162,13 @@ def make_dashboard():
                     "glyphs": [chr(int(load_icons()["thermometer"], 16))]}],
         "image": [{"platform": "file", "file": "../assets/background_dark.png",
                    "id": "dashboard_background", "type": "RGB565", "resize": "800x480"},
+                  {"platform": "file", "file": "../assets/background_dark_portrait.png",
+                   "id": "dashboard_background_portrait", "type": "RGB565", "resize": "480x800"},
                   {"platform": "file", "file": "../assets/light_colour_wheel.png",
                    "id": "light_colour_wheel", "type": "RGB565", "transparency": "alpha_channel"}],
         "lvgl": {
             "id": "dashboard_lvgl",
+            "rotation": 0,
             "bg_color": 0x111827, "bg_image_src": "dashboard_background",
             "pad_all": 0, "scrollable": False,
             "top_layer": {"widgets": [

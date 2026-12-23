@@ -5,8 +5,14 @@ from esphome.const import CONF_ID
 
 AUTO_LOAD = ["display"]
 TestDisplay = cg.global_ns.class_("TestDisplay", display.DisplayBuffer)
-CONFIG_SCHEMA = display.FULL_DISPLAY_SCHEMA.extend(
-    {cv.GenerateID(): cv.declare_id(TestDisplay)}
+def display_metadata(config):
+    display.add_metadata(config[CONF_ID], 800, 480, has_hardware_rotation=True)
+    return config
+
+
+CONFIG_SCHEMA = cv.All(
+    display.FULL_DISPLAY_SCHEMA.extend({cv.GenerateID(): cv.declare_id(TestDisplay)}),
+    display_metadata,
 )
 
 

@@ -534,6 +534,50 @@ async def check():
             await wait_probe(lambda value: not value["detail_visible"])
             assert actions.empty(), "Closing lock details emitted an action"
 
+            details.inputs.update(
+                orientation="portrait", page_1_button_1="light.detail", page_1_button_1_tap_action="default",
+                page_1_button_4="light.temp", lock_details=[],
+            )
+            details.states["light.temp"] = "on"
+            await replace_model(details.snapshot(), "portrait-light")
+
+            async def portrait_tap(x, y):
+                await tap(799 - y, x)
+
+            async def portrait_touch(phase, x, y):
+                await touch(phase, 799 - y, x)
+
+            await portrait_tap(125, 180)
+            await expect_action("light.toggle", "light.detail")
+            await hold(799 - 180, 125)
+            await wait_probe(lambda value: value["slider_visible"])
+            await portrait_touch(0, 240, 230)
+            await portrait_touch(2, 240, 230)
+            await expect_action("light.turn_on", "light.detail", {"brightness_pct": 100})
+            await portrait_tap(407, 106)
+            await wait_probe(lambda value: value["wheel_visible"])
+            await portrait_touch(0, 240, 334)
+            await portrait_touch(1, 359, 334)
+            await portrait_touch(2, 359, 334)
+            colour = await expect_action("light.turn_on", "light.detail")
+            assert min(colour["hs_color"][0], 360 - colour["hs_color"][0]) < 1, colour
+            assert colour["hs_color"][1] > 99, colour
+            await portrait_tap(344, 776)
+            await wait_probe(lambda value: not value["detail_visible"])
+            details.inputs.update(
+                page_1_button_1="lock.test", page_1_button_1_tap_action="details",
+                lock_details=[dict(lock="lock.test", related_1="switch.outlet", related_2="script.arrive")],
+            )
+            await replace_model(details.snapshot(), "portrait-lock")
+            await portrait_tap(125, 180)
+            await wait_probe(lambda value: value["detail_visible"] and value["detail_status"] == "LOCKED")
+            await portrait_tap(240, 250)
+            await expect_action("lock.unlock", "lock.test")
+            await portrait_tap(125, 555)
+            await expect_action("switch.toggle", "switch.outlet")
+            await portrait_tap(344, 776)
+            await wait_probe(lambda value: not value["detail_visible"])
+
             # A unique visible label acknowledges atomic application, not stale pooled text or elapsed time.
             heap_snapshot = json.loads(json.dumps(unicode_snapshot))
             heap_marker = "\U0001f600" * 79 + "\U0001f680"
@@ -557,8 +601,9 @@ async def check():
             endpoint_probe = await wait_probe(lambda value: value["tick"] >= baseline["tick"] + 31000)
             assert endpoint_probe["endpoint_updates"] == 1, "Constant endpoint was republished after boot"
             size = len(json.dumps(unicode_snapshot).encode())
-            print(f"Native API passed: 144 controls, reserved gaps, configurable taps, whole-tile holds, "
-                  f"light/lock details, scripts, independent indicators and typed release-only commands, "
+            print(f"Native API passed: 144 controls, landscape and portrait touch, reserved gaps, "
+                  f"configurable taps, whole-tile holds, light/lock details, scripts, "
+                  f"independent indicators and typed release-only commands, "
                   f"Homepage, Settings, sensor wake/hold, "
                   f"{size} bytes, {len(unicode_chunks)} chunks.")
             print(f"128 KiB host stack; retained host heap {warm['heap_bytes']} bytes "

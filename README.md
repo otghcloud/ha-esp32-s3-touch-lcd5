@@ -9,6 +9,7 @@ A Home Assistant touch dashboard for the **Waveshare ESP32-S3-Touch-LCD-5**, pow
 - Drag-and-drop page ordering, custom titles and Material Design icons.
 - Light details with brightness, colour temperature, a colour wheel and two related controls.
 - Lock details and optional independent button state indicators.
+- Landscape and portrait layouts, selectable in the blueprint.
 - Clock screensaver, presence-sensor wake, local Sleep/Restart and optional Homepage.
 
 Pages and entities are configured through a Home Assistant blueprint, without rebuilding firmware.
@@ -16,9 +17,13 @@ Pages and entities are configured through a Home Assistant blueprint, without re
 ## Requirements
 
 - Waveshare ESP32-S3-Touch-LCD-5 with 16 MB flash.
-- Home Assistant **2025.7 or newer**.
-- ESPHome **2026.11.0 or newer**, via Device Builder or a standalone installation.
+- Home Assistant **2026.9.0 or newer**.
+- ESPHome **2026.12.2 or newer**, via Device Builder or a standalone installation.
 - Internet access when building, to download dependencies and fonts.
+
+**Before upgrading ESPHome firmware to 2026.12 or newer**, update Home Assistant first. Older Home Assistant versions remove and recreate the device's entities, which can delete helpers that depend on them. See the [ESPHome upgrade notes](https://esphome.io/blog/2026/12/16/esphome-2026-12/).
+
+Home Assistant recommends updating to [2026.12.2 or newer](https://www.home-assistant.io/blog/2026/12/02/release-202612/#2026122---december-10) for critical security fixes; 2026.12.3 is also available.
 
 ## 1. Install the firmware
 
@@ -60,11 +65,14 @@ Create an automation from **Waveshare Touch LCD HA-Panel**:
 2. Fill in the button pages you want. **Auto** chooses 2x2, 4x2 or 6x3 for up to 4, 8 or 18 controls; manual layouts are also available.
 3. Choose entities, optional titles, tap actions, page icons and temperature sensors. Turn off a page's **Enabled** switch to hide it without clearing its settings. Empty pages are hidden too.
 4. Under **Navigation > Page order and titles**, set page titles and drag rows into order. Keep each row's page slot unchanged.
-5. Save and enable the automation, then run its actions once.
+5. Under **Appearance > Display orientation**, choose landscape or portrait. Portrait is for a panel mounted with the landscape header on the left and footer on the right.
+6. Save and enable the automation, then run its actions once.
 
 Keep **one dashboard automation per panel** enabled. Future state changes and reconnects update it automatically.
 
 **Compact and center buttons** is on by default. Turn it off to retain numbered positions and leave gaps. Auto then sizes the grid using the highest occupied slot.
+Layout names describe landscape: in portrait, 4x2 becomes two columns by four rows and 6x3 becomes three columns by six rows. Capacities and button order stay the same.
+After a restart the waiting screen starts in landscape and switches when Home Assistant sends the configuration.
 
 ## Using the panel
 
@@ -74,14 +82,14 @@ Keep **one dashboard automation per panel** enabled. Future state changes and re
 - **Hold anywhere on a light or lock tile for 600 ms** to open details, headed with its parent page and item title, such as **Office - Lamp**. Each button can instead open details on its short tap; the default tap action is unchanged.
 - In details, use **State** to toggle the light and choose an available adjustment mode. Drag to preview; release to send one command. The footer arrow returns to the parent page.
 - Missing light readings are hidden while off, or replaced with a “Choose…” prompt while on. Colour is shown as an RGB hex code. Connection and command errors remain visible.
-- Lock details offer one state-aware **Lock/Unlock** control on the left. Transitional/jammed/unavailable states cannot issue commands.
-- In **Light details** or **Lock details > Related controls**, optionally add up to two lights, switches, automations or scripts beside the primary entity.
+- Lock details offer one state-aware **Lock/Unlock** control. Transitional/jammed/unavailable states cannot issue commands.
+- In **Light details** or **Lock details > Related controls**, optionally add up to two lights, switches, automations or scripts alongside the primary entity.
 
 An optional per-button state indicator uses another entity's raw state and configurable active states (default `on`) for appearance only. Commands still target the selected control. An unavailable indicator does not disable an available control. Without an override, scripts show IDLE/RUNNING and other controls retain their usual states.
 
 Active controls are normally white. **Appearance > Reverse active state** changes that visual rule, not the action. Locks are normally active when unlocked.
 
-The clock is bottom-left; optional page icons and temperatures appear in the header. Settings stacks Restart/Sleep on the left and shows the device name, firmware version and IP on the right. Detail Back sits beside the footer cog and menu.
+The clock is bottom-left; optional page icons and temperatures appear in the header. Settings shows Restart/Sleep and device information. Detail Back sits beside the footer cog and menu.
 
 ## Display settings
 
@@ -108,6 +116,7 @@ Choose date/time formats and optional binary wake sensors in the blueprint. Wake
 3. If you installed the old `wallpanel_releases` Home Assistant package, remove its include (or the file if you use a package directory) and restart Home Assistant. The blueprint no longer needs it.
 
 - **Later updates:** build/install in ESPHome as usual. Home Assistant notifies you when the panel's firmware is newer than its blueprint. Use **Re-import blueprint** from the blueprint's menu to update the existing copy. Home Assistant does not fetch blueprint updates automatically.
+- **Downgrading ESPHome:** after installing firmware built with 2026.12 or newer, downgrading to 2026.11 or older resets small stored values such as panel settings to their defaults.
 - Matching protocol **4** firmware and blueprints can work across releases. Different protocol versions are rejected.
 - Display routing now follows the manufacturer's RGB pin assignments, correcting swapped red/blue throughout the panel. Locked is green and unlocked is red; active light icons and wheel hues also regain their intended colours.
 - The device's diagnostic **Firmware release** and **Release status** identify version mismatches.
